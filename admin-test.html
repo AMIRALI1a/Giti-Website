@@ -2146,7 +2146,7 @@ function escapeHTML(value) { return String(value ?? "").split("&").join("&amp;")
           '<div class="ord-top"><div class="ord-title">' + escapeHTML(o.title) + '</div><div class="ord-no">#' + fa(o.no) + '</div></div>' +
           '<div class="ord-amount">' + fa(o.amount) + ' تومان</div>' +
           '<div class="ord-row"><span>نام یا آی‌دی داخل بازی</span><span>' + escapeHTML(o.game) + '</span></div>' +
-          '<div class="ord-row"><span>تلگرام</span><span><a href="https://t.me/' + encodeURIComponent(tg) + '" target="_blank" rel="noopener">@' + escapeHTML(tg) + '</a></span></div>' +
+          '<div class="ord-row"><span>تلگرام</span><span dir="ltr"><a href="https://t.me/' + encodeURIComponent(tg) + '" target="_blank" rel="noopener">@' + escapeHTML(tg) + '</a></span></div>' +
           extra +
           '<div class="ord-row"><span>زمان پرداخت</span><span>' + when(o.paidAt) + '</span></div>' +
           '<div class="ord-row"><span>کد پیگیری</span><span>' + escapeHTML(o.refNumber || "—") + '</span></div>' +
