@@ -374,6 +374,21 @@
   .ord-chip.d{ background:rgba(120,220,150,.16); color:#8fe3a9; }
   .ord-act{ display:block; width:100%; margin-top:10px; padding:10px; border-radius:10px; border:1px solid var(--panel-line); background:var(--panel-2); color:var(--cream); font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; }
   .ord-act.go{ background:var(--gold); color:#1E1E36; border-color:var(--gold); }
+
+  /* ---- sales stats ---- */
+  .st-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+  .st-grid div{ background:var(--panel); border:1px solid var(--panel-line); border-radius:12px; padding:11px 12px; }
+  .st-grid span{ display:block; font-size:11.5px; color:var(--dim); }
+  .st-grid b{ display:block; font-size:14.5px; color:var(--gold); margin:3px 0 1px; }
+  .st-grid em, .st-row em{ font-style:normal; font-size:11.5px; color:var(--dim); }
+  .st-card{ background:var(--panel); border:1px solid var(--panel-line); border-radius:14px; padding:12px 14px; margin-bottom:12px; }
+  .st-h{ font-size:13.5px; font-weight:700; margin-bottom:8px; }
+  .st-row{ display:grid; grid-template-columns:1.1fr 1.5fr 1.5fr; gap:8px; font-size:12.5px; padding:7px 0; border-top:1px solid var(--panel-line); }
+  .st-row.st-head{ border-top:0; color:var(--dim); font-size:11.5px; padding-top:0; }
+  .st-bars{ display:flex; align-items:flex-end; gap:4px; height:130px; direction:ltr; }
+  .st-bar{ flex:1; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:4px; }
+  .st-bar i{ display:block; width:100%; background:var(--gold); border-radius:4px 4px 0 0; opacity:.9; }
+  .st-bar span{ font-size:9.5px; color:var(--dim); }
 </style>
 </head>
 <body>
@@ -572,6 +587,7 @@
     <div class="hub-view" id="statsView">
       <button class="back-link" data-back="main">‹ برگشت</button>
       <div class="stats-disabled" id="statsMessage">در حال بارگذاری...</div>
+      <div id="statsBody"></div>
     </div>
   </div>
 
@@ -1295,13 +1311,34 @@ function escapeHTML(value) { return String(value ?? "").split("&").join("&amp;")
 
   // ---------------- sales stats ----------------
   async function loadStats(){
-    const box = document.getElementById("statsMessage");
+    const box = document.getElementById("statsMessage"), body = document.getElementById("statsBody");
+    box.style.display = "block"; box.textContent = "در حال بارگذاری..."; body.innerHTML = "";
+    const fa = n => Number(n || 0).toLocaleString("fa-IR");
+    const KIND = { money: "پول بازی", donate: "دونیت", package: "پکیج", skin: "اسکین", car: "ماشین" };
     try {
       const res = await apiFetch("/api/stats");
-      const data = await res.json();
-      box.textContent = data.message || (data.enabled ? "" : "درگاه پرداخت وصل نشده.");
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || res.status);
+      if (!d.enabled) { box.textContent = d.message || "آمار فروش فعال نیست."; return; }
+      box.style.display = "none";
+      const box4 = (label, x) => '<div><span>' + label + '</span><b>' + fa(x.s) + ' تومان</b><em>' + fa(x.n) + ' سفارش</em></div>';
+      let html = '<div class="st-grid">' + box4("امروز", d.today) + box4("۷ روز اخیر", d.week) + box4("این ماه (" + escapeHTML(d.month.label) + ")", d.month) + box4("کل فروش", d.all) + '</div>';
+      const kinds = (d.kinds || []).slice().sort((a, b) => b.s - a.s);
+      if (kinds.length) {
+        html += '<div class="st-card"><div class="st-h">به تفکیک نوع</div><div class="st-row st-head"><span></span><span>این ماه</span><span>کل</span></div>' +
+          kinds.map(k => '<div class="st-row"><span>' + (KIND[k.kind] || escapeHTML(k.kind)) + '</span><span>' + fa(k.ms) + ' <em>(' + fa(k.mn) + ')</em></span><span>' + fa(k.s) + ' <em>(' + fa(k.n) + ')</em></span></div>').join("") + '</div>';
+      }
+      const days = d.days || [], max = Math.max(1, ...days.map(x => x.s));
+      html += '<div class="st-card"><div class="st-h">۱۴ روز اخیر</div><div class="st-bars">' +
+        days.map(x => {
+          const lbl = new Date(x.t + 3600000).toLocaleDateString("fa-IR-u-ca-persian", { timeZone: "Asia/Tehran", day: "numeric" });
+          const tip = fa(x.s) + " تومان — " + fa(x.n) + " سفارش";
+          return '<div class="st-bar" title="' + tip + '"><i style="height:' + Math.max(x.s ? 6 : 2, Math.round(x.s / max * 100)) + '%"></i><span>' + lbl + '</span></div>';
+        }).join("") + '</div></div>';
+      body.innerHTML = html;
     } catch (e) {
-      box.textContent = "خطا در اتصال به سرور آمار.";
+      box.style.display = "block";
+      box.textContent = "آمار گرفته نشد (" + (e.message || "خطا") + "). اگر ورودت منقضی شده، خارج و دوباره وارد شو.";
     }
   }
 
